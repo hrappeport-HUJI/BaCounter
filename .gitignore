@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# BaCounter working files
+*.bacounter.json
+scratch/
+
+# Large example scans — too big for git (~96 MB each). Kept locally only.
+example_images/*.tif
+example_images/*.tiff
+

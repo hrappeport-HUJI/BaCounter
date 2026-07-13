@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bacounter"
+version = "0.1.0"
+description = "Automated CFU counting in 96-spot grid agar plates, with a napari GUI and swappable counting engines."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "scikit-image>=0.21",
+    "imageio>=2.30",
+    "Pillow>=10.0",
+    "tifffile>=2023.1",
+    "openpyxl>=3.1",
+    "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+gui = [
+    "napari[all]>=0.4.19",
+    "magicgui>=0.8",
+]
+dl = [
+    "cellpose>=3.0",
+    "stardist>=0.8",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+
+[project.scripts]
+bacounter = "bacounter.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bacounter*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
