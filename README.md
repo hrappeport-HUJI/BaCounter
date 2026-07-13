@@ -31,13 +31,51 @@ bacounter/
 
 ## Install
 
+Use an isolated virtual environment (napari pulls in Qt and a numpy-2 stack, so
+keep it out of a shared conda base):
+
 ```bash
-pip install -e .            # headless library + CLI
-pip install -e ".[gui]"     # + napari GUI
-pip install -e ".[dev]"     # + test tooling
+python3 -m venv .venv
+.venv/bin/pip install -e ".[gui,dev]"   # library + napari GUI + test tooling
+```
+
+Headless-only (no GUI):
+
+```bash
+.venv/bin/pip install -e ".[dev]"
+```
+
+## Running the GUI
+
+```bash
+.venv/bin/bacounter gui                                   # empty, then Load image…
+.venv/bin/bacounter gui example_images/PlateMaster_tbl3_1E-6016.tif
+```
+
+Workflow in the right-hand panel: **1. Load image → 2. Detect plates
+(dpi-aware; adjust/add rectangles) → 3. Propose 8×12 grid (drag the 4 corner
+handles to align) → 4. Count (pick a method; click any cell to zoom in and
+add/delete markers on the `CFUs` layer, then *Apply manual edits*) →
+5. Save session / Export to Excel.**
+
+Headless CLI:
+
+```bash
+.venv/bin/bacounter info  <image>   # print size / dpi / hash
+.venv/bin/bacounter init  <image>   # create an empty .bacounter.json session
+```
+
+## Tests
+
+```bash
+.venv/bin/pytest                         # headless suite
+BACOUNTER_GUI_TEST=1 .venv/bin/pytest    # also run the GUI smoke test (needs a display)
 ```
 
 ## Status
 
-Under active development. See `docs`/the project plan for the phased roadmap.
-Current: Phase 0 (data model, counting registry, IO, session persistence).
+Under active development. **Iteration 1 delivered:** working napari GUI — dpi-based
+plate detection using the standard SBS OmniTray footprint, proposed 8×12 grid with
+draggable corners, a (swappable) watershed counting engine, click-a-cell drill-in
+with add/delete CFU markers, session save/load, and Excel export. Counting accuracy
+refinement and multi-plate review polish come next.

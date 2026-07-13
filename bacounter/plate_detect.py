@@ -88,7 +88,7 @@ def detect_plate_quads(
 
         if dpi:
             # Reject blobs whose area is nowhere near a plate (rack speckle, pins).
-            if not (0.45 * exp_area < region.bbox_area < 2.2 * exp_area):
+            if not (0.45 * exp_area < region.area_bbox < 2.2 * exp_area):
                 continue
             width, height = (long_px, short_px) if landscape else (short_px, long_px)
         else:

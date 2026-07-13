@@ -28,7 +28,16 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_init.add_argument("image")
     p_init.add_argument("-o", "--output", default=None, help="Session output path.")
 
+    p_gui = sub.add_parser("gui", help="Launch the napari GUI.")
+    p_gui.add_argument("image", nargs="?", default=None, help="Optional image to open.")
+
     args = parser.parse_args(argv)
+
+    if args.command == "gui":
+        from bacounter.gui import run_gui
+
+        run_gui(args.image)
+        return 0
 
     if args.command == "info":
         img = load_image(args.image)
