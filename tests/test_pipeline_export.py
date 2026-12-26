@@ -63,6 +63,17 @@ def test_points_in_image_coordinates(synthetic_plate):
         assert abs(x - cx) < 60 and abs(y - cy) < 60
 
 
+def test_recount_preserves_reviewed_spot(synthetic_plate):
+    img, session, _ = synthetic_plate
+    plate = count_plate(img, session.plates[0])
+    spot = plate.spots[0]
+    spot.result.count = 123
+    spot.reviewed = True
+    count_plate(img, plate)
+    assert spot.result.count == 123
+    assert spot.reviewed is True
+
+
 def test_export_excel(synthetic_plate, tmp_path):
     img, session, expected = synthetic_plate
     count_plate(img, session.plates[0])

@@ -3,10 +3,10 @@
 Automated counting of colony-forming units (CFUs) in **96-spot grid** agar plates
 (rectangular OmniTray / "PlateMaster" trays plated as an 8×12 array of droplet spots).
 
-BaCounter loads a plate image, detects each plate, registers the 8×12 grid, auto-counts
-CFUs per spot with a **swappable counting engine**, lets you drill into any square to
-inspect and add/delete individual colony markers, **save partial work and resume later**,
-and **export per-spot counts to Excel**.
+BaCounter loads a plate image, detects each plate, registers a touching 8×12 grid of
+square cells, auto-counts CFUs per spot with a **swappable counting engine**, lets you
+review each well and add/delete individual colony markers, **save partial work and
+resume later**, and **export per-spot counts to Excel**.
 
 ## Architecture
 
@@ -52,11 +52,25 @@ Headless-only (no GUI):
 .venv/bin/bacounter gui example_images/PlateMaster_tbl3_1E-6016.tif
 ```
 
-Workflow in the right-hand panel: **1. Load image → 2. Detect plates
-(dpi-aware; adjust/add rectangles) → 3. Propose 8×12 grid (drag the 4 corner
-handles to align) → 4. Count (pick a method; click any cell to zoom in and
-add/delete markers on the `CFUs` layer, then *Apply manual edits*) →
-5. Save session / Export to Excel.**
+Workflow in the right-hand panel:
+
+1. **Load image.**
+2. **Detect plates** (dpi-aware), then adjust or add plate rectangles.
+3. **Propose the 8×12 grid.** It starts centered with the saved margin. Drag the
+   centre handle to translate it or a corner handle to resize it; cells remain
+   square, touching, axis-aligned, and inside the plate. Changing the margin
+   percentage recenters the proposal and becomes the default for future runs.
+4. **Count the active plate.** Choose a registered method and adjust its generated
+   parameter controls. Click or navigate to a well to inspect its markers. Use
+   *Accept result* to approve the automatic count, or edit the focused well's
+   `CFUs` points and choose *Apply manual edits*.
+5. **Review and export.** Previous/next controls navigate wells and plates, and the
+   panel reports review progress. Save a resumable session or export to Excel.
+
+Changing a plate or grid after counting invalidates its ROIs. BaCounter asks for
+confirmation before clearing that plate's counts and review state; cancelling restores
+the previous geometry. Unsaved marker edits similarly offer Apply, Discard, or Cancel
+before navigation.
 
 Headless CLI:
 
@@ -74,8 +88,9 @@ BACOUNTER_GUI_TEST=1 .venv/bin/pytest    # also run the GUI smoke test (needs a 
 
 ## Status
 
-Under active development. **Iteration 1 delivered:** working napari GUI — dpi-based
-plate detection using the standard SBS OmniTray footprint, proposed 8×12 grid with
-draggable corners, a (swappable) watershed counting engine, click-a-cell drill-in
-with add/delete CFU markers, session save/load, and Excel export. Counting accuracy
-refinement and multi-plate review polish come next.
+Under active development. The current milestone includes dpi-based OmniTray detection,
+a persistent margin-driven grid of touching square cells, constrained drag editing,
+generated counting controls, focused well review with protected manual results,
+multi-plate review navigation, session save/load, and Excel export. Counting accuracy
+refinement awaits representative scans with manual ground-truth counts; batch counting
+across every plate is also future work.

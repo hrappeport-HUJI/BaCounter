@@ -61,7 +61,9 @@ class GridSpec(BaseModel):
     rows: int = 8
     cols: int = 12
     corners: list[Point]  # TL, TR, BR, BL of the grid of spot centres
-    spot_frac: float = 0.9  # ROI side as a fraction of the cell pitch
+    # New grids use the full pitch so neighbouring square ROIs share an edge.
+    # The field remains serialized so legacy sessions with 0.9 still load as-is.
+    spot_frac: float = 1.0
 
 
 class Spot(BaseModel):

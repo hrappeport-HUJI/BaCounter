@@ -7,14 +7,20 @@ import pytest
 
 from bacounter import COLS, N_SPOTS, ROWS
 from bacounter.grid import (
-    SBS_X_FRAC,
-    SBS_Y_FRAC,
+    DEFAULT_MARGIN_FRAC,
     build_spots,
     cell_pitch,
+    effective_margin_frac,
+    grid_cell_size,
+    grid_center,
+    grid_outer_bounds,
+    resize_grid,
+    resize_grid_to_handle,
     seed_grid_from_plate,
     spot_center,
     spot_centers,
     spot_roi,
+    translate_grid,
     well_label,
 )
 
@@ -39,13 +45,17 @@ def test_grid_produces_96_spots_row_major():
     assert spots[-1].label == "H12"
 
 
-def test_corner_centres_match_sbs_fractions():
-    w, h = 1000.0, 900.0
-    grid = seed_grid_from_plate(_axis_aligned_quad(w, h))
-    a1 = spot_center(grid, 0, 0)
-    h12 = spot_center(grid, ROWS - 1, COLS - 1)
-    assert a1 == pytest.approx((SBS_X_FRAC[0] * w, SBS_Y_FRAC[0] * h))
-    assert h12 == pytest.approx((SBS_X_FRAC[1] * w, SBS_Y_FRAC[1] * h))
+def test_grid_is_centered_and_respects_margin():
+    w, h = 1200.0, 800.0
+    quad = _axis_aligned_quad(w, h)
+    grid = seed_grid_from_plate(quad)
+    assert grid_center(grid) == pytest.approx((w / 2, h / 2))
+    assert effective_margin_frac(grid, quad) == pytest.approx(DEFAULT_MARGIN_FRAC)
+    x0, y0, x1, y1 = grid_outer_bounds(grid)
+    assert x0 >= DEFAULT_MARGIN_FRAC * w
+    assert y0 >= DEFAULT_MARGIN_FRAC * h
+    assert x1 <= (1 - DEFAULT_MARGIN_FRAC) * w
+    assert y1 <= (1 - DEFAULT_MARGIN_FRAC) * h
 
 
 def test_pitch_is_uniform_and_positive():
@@ -57,6 +67,7 @@ def test_pitch_is_uniform_and_positive():
     assert np.allclose(dxs, dxs[0])
     px, py = cell_pitch(grid)
     assert px > 0 and py > 0
+    assert px == pytest.approx(py)
 
 
 def test_resolution_independence():
@@ -75,6 +86,50 @@ def test_spot_roi_centered_and_sized():
     cx, cy = spot_center(grid, 3, 4)
     assert cx == pytest.approx((x0 + x1) / 2)
     assert cy == pytest.approx((y0 + y1) / 2)
-    px, py = cell_pitch(grid)
-    assert (x1 - x0) == pytest.approx(grid.spot_frac * px)
-    assert (y1 - y0) == pytest.approx(grid.spot_frac * py)
+    side = grid_cell_size(grid)
+    assert (x1 - x0) == pytest.approx(side)
+    assert (y1 - y0) == pytest.approx(side)
+
+
+def test_spot_rois_are_square_and_share_edges():
+    spots = build_spots(seed_grid_from_plate(_axis_aligned_quad(1200, 800)))
+    smap = {(spot.row, spot.col): spot for spot in spots}
+    for spot in spots:
+        x0, y0, x1, y1 = spot.roi
+        assert x1 - x0 == pytest.approx(y1 - y0)
+    for row in range(ROWS):
+        for col in range(COLS - 1):
+            assert smap[(row, col)].roi[2] == pytest.approx(
+                smap[(row, col + 1)].roi[0]
+            )
+    for row in range(ROWS - 1):
+        for col in range(COLS):
+            assert smap[(row, col)].roi[3] == pytest.approx(
+                smap[(row + 1, col)].roi[1]
+            )
+
+
+def test_translate_and_resize_stay_inside_plate():
+    quad = _axis_aligned_quad(1200, 800)
+    grid = seed_grid_from_plate(quad, margin_frac=0.1)
+    side = grid_cell_size(grid)
+
+    moved = translate_grid(grid, (10_000, 10_000), quad)
+    assert grid_cell_size(moved) == pytest.approx(side)
+    x0, y0, x1, y1 = grid_outer_bounds(moved)
+    assert 0 <= x0 < x1 <= 1200
+    assert 0 <= y0 < y1 <= 800
+
+    enlarged = resize_grid(moved, side * 10, quad)
+    x0, y0, x1, y1 = grid_outer_bounds(enlarged)
+    assert 0 <= x0 < x1 <= 1200
+    assert 0 <= y0 < y1 <= 800
+    assert cell_pitch(enlarged)[0] == pytest.approx(cell_pitch(enlarged)[1])
+
+
+def test_corner_resize_is_aspect_locked():
+    quad = _axis_aligned_quad(1200, 800)
+    grid = seed_grid_from_plate(quad, margin_frac=0.2)
+    resized = resize_grid_to_handle(grid, (1100, 650), quad)
+    x0, y0, x1, y1 = grid_outer_bounds(resized)
+    assert (x1 - x0) / (y1 - y0) == pytest.approx(COLS / ROWS)
